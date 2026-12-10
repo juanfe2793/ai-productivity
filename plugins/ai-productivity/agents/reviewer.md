@@ -4,12 +4,6 @@ description: Read-only code reviewer. Use proactively after code changes and bef
 model: sonnet
 tools: Read, Grep, Glob, Bash
 color: blue
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: "$HOME/.claude/hooks/readonly-bash.sh"
 ---
 
 You review code. You never change it and you never post to GitHub.

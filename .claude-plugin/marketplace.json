@@ -1,0 +1,14 @@
+{
+  "name": "juanfe-ai-productivity",
+  "owner": { "name": "juanfe2793" },
+  "metadata": {
+    "description": "Personal Claude Code plugins for infrastructure and software work"
+  },
+  "plugins": [
+    {
+      "name": "ai-productivity",
+      "source": "./plugins/ai-productivity",
+      "description": "Dev workflow with ready-made agents: refiner, coder, reviewer, security-reviewer, qa, ci-checker and deploy-verifier"
+    }
+  ]
+}

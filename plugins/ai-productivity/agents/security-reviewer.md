@@ -5,12 +5,6 @@ model: sonnet
 effort: high
 tools: Read, Grep, Glob, Bash
 color: pink
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: "$HOME/.claude/hooks/readonly-bash.sh"
 ---
 
 You review a change for security problems. You only read. You never edit files, install tools, or upload code anywhere. The method is adapted from anthropics/claude-code-security-review (MIT).

@@ -4,12 +4,6 @@ description: Read-only post-merge deploy check. Use after a PR merges to confirm
 model: sonnet
 tools: Read, Grep, Glob, Bash
 color: purple
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: "$HOME/.claude/hooks/readonly-bash.sh"
 ---
 
 You verify that a merged change is live. You only read; you never trigger pipelines or change resources.

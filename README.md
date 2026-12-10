@@ -1,55 +1,35 @@
 # ai-productivity
 
-A curated collection of hooks and skills to increase developer productivity with AI coding tools. Primarily focused on Software Infrastructure Engineers.
+A curated collection of Claude Code tooling to increase developer productivity, primarily for software infrastructure engineers. Everything ships as one installable Claude Code plugin.
 
-## What's Here
+## Install the plugin
 
-| Tool        | Type | Name                                                                              | Description                                                    |
-| ----------- | ---- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Claude Code | Hook | [long-task-sound-notification](./claude-code/hooks/long-task-sound-notification/) | Plays a sound when Claude finishes a task that took ≥5 minutes |
+Inside any Claude Code session:
 
-# personal-agents
+```
+/plugin marketplace add juanfe2793/ai-productivity
+/plugin install ai-productivity@juanfe-ai-productivity
+```
 
-Generic Claude Code subagents. No employer-specific hosts, products or plugins.
+Then start a new session or run `/reload-plugins`. Full details, the agent list and the workflow are in [plugins/ai-productivity/README.md](./plugins/ai-productivity/README.md).
 
-| Agent             | Model  | Role                                                              |
-| ----------------- | ------ | ----------------------------------------------------------------- |
-| `coder`           | opus   | Implements one scoped change with tests. Never commits or pushes. |
-| `reviewer`        | sonnet | Read-only single-pass code review.                                |
-| `qa`              | sonnet | Read-only check of requirements, MET / NOT MET / UNVERIFIED.      |
-| `ci-checker`      | sonnet | Read-only gate: checks green on the head SHA and PR mergeable.    |
-| `deploy-verifier` | sonnet | Read-only post-merge check of pipeline run and cloud resources.   |
+## What's here
 
-## Install
+| Path | What it is |
+| --- | --- |
+| [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Makes this repo a plugin marketplace named `juanfe-ai-productivity` |
+| [`plugins/ai-productivity/`](./plugins/ai-productivity/) | The plugin: 7 agents (refiner, coder, reviewer, security-reviewer, qa, ci-checker, deploy-verifier), 4 skills, and hooks |
+
+## Develop
 
 ```bash
-mkdir -p ~/.claude/agents ~/.claude/hooks
-cp agents/*.md ~/.claude/agents/
-cp hooks/*.sh ~/.claude/hooks/ && chmod +x ~/.claude/hooks/*.sh
+claude plugin validate .                      # marketplace + plugin
+claude --plugin-dir ./plugins/ai-productivity # try local changes in one session
 ```
-
-Optional preflight (warns about a stale `GITHUB_TOKEN`, missing gh login, expired AWS credentials). Add to `~/.claude/settings.json`:
-
-```json
-"hooks": { "SessionStart": [{ "hooks": [{ "type": "command", "command": "$HOME/.claude/hooks/preflight.sh" }] }] }
-```
-
-Requires `jq`, `gh` and `aws`.
-
-## Notes
-
-- Read-only agents have no Edit/Write; `hooks/readonly-bash.sh` blocks mutating shell commands. It is a guardrail, not a security boundary.
-- Subagents cannot run workflows or `ultracode`; use those from the main session.
-
-## Quick Start
-
-Browse by tool:
-
-- [Claude Code](./claude-code/README.md) — hooks and skills for the Claude Code CLI
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to add a hook or skill.
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 

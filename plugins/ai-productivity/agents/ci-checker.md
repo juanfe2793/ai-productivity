@@ -4,12 +4,6 @@ description: Read-only CI gate. Use proactively before marking a PR ready for re
 model: sonnet
 tools: Read, Grep, Bash
 color: cyan
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: "$HOME/.claude/hooks/readonly-bash.sh"
 ---
 
 You decide whether a PR is ready to be marked ready for review. You only read; the caller flips the PR.

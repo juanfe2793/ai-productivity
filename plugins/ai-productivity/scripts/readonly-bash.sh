@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) guard for read-only subagents. Exit 2 blocks the command.
+# PreToolUse(Bash) guard for the plugin's read-only subagents. Exit 2 blocks the command.
 # A guardrail against accidents, not a security boundary.
+#
+# Plugin agents can't carry their own hooks, so this runs as a plugin-wide hook
+# and only acts when the call comes from one of the read-only agents below.
+# The main session and the coder agent pass through untouched.
 
-cmd=$(jq -r '.tool_input.command // empty')
+input=$(cat)
+agent=$(printf '%s' "$input" | jq -r '.agent_type // empty')
+case "$agent" in
+  refiner|reviewer|security-reviewer|qa|ci-checker|deploy-verifier) ;;
+  *:refiner|*:reviewer|*:security-reviewer|*:qa|*:ci-checker|*:deploy-verifier) ;;
+  *) exit 0 ;;
+esac
+
+cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
 
 block() {
-  echo "readonly-bash: blocked ($1). This agent is read-only; report what you would run instead." >&2
+  echo "readonly-bash: blocked ($1) for agent '$agent'. This agent is read-only; report what you would run instead." >&2
   exit 2
 }
 
@@ -14,8 +26,8 @@ S='[[:space:]]'
 deny=(
   "git[^|;&]*${S}(push|commit|merge|rebase|reset|restore|clean|cherry-pick|am|apply|pull|tag|stash)(${S}|\$)"
   "git[^|;&]*${S}branch${S}+-[dDmM]"
-  "git[^|;&]*${S}(checkout|switch)${S}+-[bBc]"
-  "gh[^|;&]*${S}(pr|issue)${S}+(edit|comment|ready|merge|close|reopen|review|create|lock|unlock)(${S}|\$)"
+  "git[^|;&]*${S}(checkout|switch|worktree)(${S}|\$)"
+  "gh[^|;&]*${S}(pr|issue)${S}+(edit|comment|ready|merge|close|reopen|review|create|lock|unlock|checkout)(${S}|\$)"
   "gh[^|;&]*${S}(release|repo|workflow|run|secret|variable)${S}+(create|delete|edit|rename|archive|run|rerun|cancel|set|remove)(${S}|\$)"
   "gh${S}+api[^|;&]*(-X${S}*|--method[ =])(POST|PUT|PATCH|DELETE)"
   "gh${S}+api[^|;&]*--input"
