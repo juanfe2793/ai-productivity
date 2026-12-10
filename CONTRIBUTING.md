@@ -1,44 +1,29 @@
 # Contributing
 
-## Adding a Hook or Skill
+Everything lives in the `ai-productivity` plugin under `plugins/ai-productivity/`.
 
-Each hook or skill lives in its own folder under the relevant tool directory (e.g., `claude-code/hooks/my-hook/`).
+## Add an agent
 
-### Required files
+1. Add `plugins/ai-productivity/agents/<kebab-name>.md` with `name`, `description` (say when to use it), `model` and `tools` in the frontmatter.
+2. If it must not change anything, give it no Edit or Write tool and add its name to the `case` list in `scripts/readonly-bash.sh`.
+3. If it belongs in the pipeline, add it to `skills/dev-workflow/SKILL.md`.
+4. Add it to the agent table in `plugins/ai-productivity/README.md`.
 
-Every hook/skill folder must contain:
+## Add a skill
 
-- `README.md` — documentation (see template below)
-- The script(s) or configuration files
+Add `plugins/ai-productivity/skills/<kebab-name>/SKILL.md` with a `description` that says when to use it. Set `disable-model-invocation: true` for skills only the user should start. List it in the plugin README.
 
-### README template
+## Add a hook
 
-```markdown
-# Hook/Skill Name
+Put the script in `plugins/ai-productivity/scripts/`, make it executable, and register it in `hooks/hooks.json` as `"\"${CLAUDE_PLUGIN_ROOT}/scripts/<file>\""`. Plugin hooks fire in every session where the plugin is enabled, so keep them fast and quiet when they have nothing to say.
 
-One-sentence description.
+## Release
 
-## What it does
+Bump `version` in `plugins/ai-productivity/.claude-plugin/plugin.json`, then run:
 
-...
-
-## Requirements
-
-- ...
-
-## Installation
-
-...
-
-## Configuration
-
-...
+```bash
+claude plugin validate .
+claude plugin validate ./plugins/ai-productivity
 ```
 
-### Folder naming
-
-Use `kebab-case` for folder names.
-
-### Submitting
-
-Open a pull request against `main`. Include a brief description of what the hook/skill does and why it's useful.
+Open a pull request against `main` with a short description of what changed and why.

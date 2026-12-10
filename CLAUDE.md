@@ -4,32 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-A curated collection of hooks and skills to increase developer productivity with Claude Code. Contributions are shell scripts or Markdown files — no build system.
+A Claude Code plugin marketplace with one plugin, `ai-productivity`. Contributions are Markdown (agents, skills), JSON (manifests, hooks) and shell scripts. There is no build system.
 
 ## Structure
 
-- `claude-code/hooks/` — shell script hooks triggered by Claude Code lifecycle events
-- `claude-code/skills/` — custom slash commands (Markdown files)
+- `.claude-plugin/marketplace.json` — the marketplace catalog. Its plugin entry points at `./plugins/ai-productivity`.
+- `plugins/ai-productivity/.claude-plugin/plugin.json` — the plugin manifest. Bump `version` on every release.
+- `plugins/ai-productivity/agents/` — subagents, one `.md` per agent.
+- `plugins/ai-productivity/skills/<name>/SKILL.md` — skills. Use skills, not `commands/`, for anything new.
+- `plugins/ai-productivity/hooks/hooks.json` — hook registrations. Scripts live in `plugins/ai-productivity/scripts/` and are referenced as `"${CLAUDE_PLUGIN_ROOT}/scripts/<file>"`.
 
-## Adding a Hook or Skill
+## Rules for plugin components
 
-Each hook/skill lives in its own `kebab-case` folder (e.g., `claude-code/hooks/my-hook/`) and must include:
-- `README.md` following the template in `CONTRIBUTING.md`
-- The script(s) or configuration files
+- A `CLAUDE.md` inside the plugin is not loaded. Put always-on instructions in a skill or in `scripts/session-context.sh`.
+- Plugin agents ignore `hooks`, `mcpServers` and `permissionMode` in frontmatter. Add hooks to `hooks/hooks.json` and, when a hook should apply to one agent only, check `agent_type` in the script (see `readonly-bash.sh`).
+- A new read-only agent must be added to the `case` list at the top of `scripts/readonly-bash.sh`.
+- Hook scripts read a JSON payload on stdin; parse it with `jq`. Make them executable.
 
-New entries must also be added to the table in the root `README.md`.
+## Before you push
 
-## Hook System
-
-Hooks are shell scripts triggered by Claude Code events: `UserPromptSubmit`, `Stop`, `PreToolUse`, `PostToolUse`, `Notification`. They receive a JSON payload via stdin (always includes `session_id`). Use `jq` to parse it.
-
-Hooks are registered in `~/.claude/settings.json`:
-```json
-{
-  "hooks": {
-    "EventName": [{ "hooks": [{ "type": "command", "command": "path/to/script.sh" }] }]
-  }
-}
+```bash
+claude plugin validate .
+claude plugin validate ./plugins/ai-productivity
 ```
-
-The existing `long-task-sound-notification` hook (macOS-only, requires `jq`) stores state in `/tmp/claude_task_start_<session_id>` and uses `osascript` for notifications.

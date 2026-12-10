@@ -1,22 +1,35 @@
 # ai-productivity
 
-A curated collection of hooks and skills to increase developer productivity with AI coding tools. Primarily focused on Software Infrastructure Engineers.
+A curated collection of Claude Code tooling to increase developer productivity, primarily for software infrastructure engineers. Everything ships as one installable Claude Code plugin.
 
-## What's Here
+## Install the plugin
 
-| Tool        | Type | Name                                                                              | Description                                                    |
-| ----------- | ---- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Claude Code | Hook | [long-task-sound-notification](./claude-code/hooks/long-task-sound-notification/) | Plays a sound when Claude finishes a task that took ≥5 minutes |
+Inside any Claude Code session:
 
-## Quick Start
+```
+/plugin marketplace add juanfe2793/ai-productivity
+/plugin install ai-productivity@juanfe-ai-productivity
+```
 
-Browse by tool:
+Then start a new session or run `/reload-plugins`. Full details, the agent list and the workflow are in [plugins/ai-productivity/README.md](./plugins/ai-productivity/README.md).
 
-- [Claude Code](./claude-code/README.md) — hooks and skills for the Claude Code CLI
+## What's here
+
+| Path | What it is |
+| --- | --- |
+| [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Makes this repo a plugin marketplace named `juanfe-ai-productivity` |
+| [`plugins/ai-productivity/`](./plugins/ai-productivity/) | The plugin: 7 agents (refiner, coder, reviewer, security-reviewer, qa, ci-checker, deploy-verifier), 4 skills, and hooks |
+
+## Develop
+
+```bash
+claude plugin validate .                      # marketplace + plugin
+claude --plugin-dir ./plugins/ai-productivity # try local changes in one session
+```
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to add a hook or skill.
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 
