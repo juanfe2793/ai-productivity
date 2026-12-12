@@ -1,8 +1,8 @@
 {
   "name": "ai-productivity",
   "displayName": "AI Productivity",
-  "version": "0.1.0",
-  "description": "A refine, code, review, verify workflow for Claude Code: seven subagents, workflow skills, a read-only guard for the review agents, and session preflight hooks",
+  "version": "0.2.0",
+  "description": "A refine, code, review, verify workflow for Claude Code: seven subagents, workflow skills, a read-only guard for the review agents, session preflight hooks, and a macOS Keychain helper for tokens",
   "author": { "name": "juanfe2793", "url": "https://github.com/juanfe2793" },
   "homepage": "https://github.com/juanfe2793/ai-productivity",
   "repository": "https://github.com/juanfe2793/ai-productivity",
