@@ -27,12 +27,14 @@ block() {
 }
 
 S='[[:space:]]'
+# "security" as a command word, also when written as a quoted path like "/usr/bin/security".
+SEC="security[\"']?${S}"
 
 # Never allowed, even inside $(...): these write secrets to stderr or dump them all.
-if printf '%s' "$cmd" | grep -Eq "security${S}[^|;&]*find-(generic|internet)-password[^|;&]*${S}-[a-zA-Z]*g"; then
+if printf '%s' "$cmd" | grep -Eq "${SEC}[^|;&]*find-(generic|internet)-password[^|;&]*${S}-[a-zA-Z]*g"; then
   block "'security find-*-password -g' prints the password on stderr"
 fi
-if printf '%s' "$cmd" | grep -Eq "security${S}[^|;&]*dump-keychain[^|;&]*${S}-[a-zA-Z]*d"; then
+if printf '%s' "$cmd" | grep -Eq "${SEC}[^|;&]*dump-keychain[^|;&]*${S}-[a-zA-Z]*d"; then
   block "'security dump-keychain -d' prints decrypted secrets"
 fi
 
@@ -44,25 +46,41 @@ fi
 # Drop every simple $( ... ) substitution; whatever reads a secret outside one prints it.
 outside=$(printf '%s' "$cmd" | sed -E 's/\$\([^()]*\)//g')
 
-if printf '%s' "$outside" | grep -Eq "security${S}[^|;&]*find-(generic|internet)-password[^|;&]*${S}-[a-zA-Z]*w"; then
+if printf '%s' "$outside" | grep -Eq "${SEC}[^|;&]*find-(generic|internet)-password[^|;&]*${S}-[a-zA-Z]*w"; then
   block "'security find-*-password -w' outside \$(...) prints the password"
 fi
 
-# keychain-secret.sh outside $(...) is fine only for list, run and help.
-rest="$outside"
-while :; do
-  case "$rest" in
-    *keychain-secret*) rest="${rest#*keychain-secret}" ;;
-    *) break ;;
-  esac
-  rest="${rest#.sh}"
-  rest="${rest#\"}"
-  rest="${rest#\'}"
-  sub=$(printf '%s' "$rest" | sed -E 's/^[[:space:]]+//' | awk '{ print $1; exit }')
-  case "$sub" in
-    list|run|help|-h|--help|"") ;;
-    *) block "'keychain-secret.sh $sub' outside \$(...) prints the secret" ;;
-  esac
-done
+# keychain-secret.sh run as a command (not just named in an argument, like `find -name
+# keychain-secret.sh` or a path to the keychain-secrets skill) is fine only for list, run
+# and help. Prints the offending subcommand, if any.
+bad=$(printf '%s\n' "$outside" | awk -v SQ="'" '
+  # Keep quoted words whole: blank out spaces inside quotes.
+  function protect(str,   out, i, c, q) {
+    out = ""; q = ""
+    for (i = 1; i <= length(str); i++) {
+      c = substr(str, i, 1)
+      if (q == "" && (c == "\"" || c == SQ)) q = c
+      else if (c == q) q = ""
+      else if (q != "" && c ~ /[ \t]/) c = "\001"
+      out = out c
+    }
+    return out
+  }
+  function unquote(w) { gsub("[\"" SQ "]", "", w); return w }
+  {
+    line = protect($0)
+    n = split(line, segs, /[;&|()]/)
+    for (k = 1; k <= n; k++) {
+      m = split(segs[k], w, /[ \t]+/)
+      j = 1
+      while (j <= m && (w[j] == "" || w[j] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || \
+             w[j] ~ /^(command|exec|env|sudo|time|nohup|bash|sh|zsh|!|\{)$/)) j++
+      if (j > m) continue
+      if (unquote(w[j]) !~ /(^|\/)keychain-secret(\.sh)?$/) continue
+      sub_ = (j + 1 <= m) ? unquote(w[j + 1]) : ""
+      if (sub_ !~ /^(list|run|help|-h|--help)?$/) { print sub_; exit }
+    }
+  }')
+[ -n "$bad" ] && block "'keychain-secret.sh $bad' outside \$(...) prints the secret"
 
 exit 0

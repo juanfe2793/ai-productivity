@@ -32,12 +32,13 @@ die() {
   exit "$1"
 }
 
+# Whole-string checks: [[ =~ ]] anchors to the full value, so a newline never slips through.
 valid_name() {
-  printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._-]+$'
+  [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]]
 }
 
 valid_var() {
-  printf '%s' "$1" | grep -Eq '^[A-Za-z_][A-Za-z0-9_]*$'
+  [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]
 }
 
 # Prints the secret for $1 on stdout. Exits non-zero (with a message on stderr) on failure.
@@ -48,7 +49,7 @@ read_secret() {
   if ! command -v security >/dev/null 2>&1; then
     # Not macOS: fall back to an env var with the same name.
     valid_var "$name" || die 1 "'$name' not found: no macOS Keychain here and the name is not a valid env var"
-    eval "value=\${$name-}"
+    value="$(printenv "$name")" || value=""
     [ -n "$value" ] || die 1 "'$name' not found: no macOS Keychain here and \$$name is not set"
     printf '%s\n' "$value"
     return 0
@@ -80,7 +81,9 @@ read_secret() {
 list_names() {
   command -v security >/dev/null 2>&1 || die 1 "no macOS Keychain here (the 'security' command is missing)"
   # dump-keychain without -d prints attributes only, never secret data.
-  security dump-keychain 2>/dev/null \
+  dump="$(security dump-keychain 2>/dev/null)" \
+    || die 3 "could not list the Keychain (security exit $?). It may be locked or access was denied."
+  printf '%s\n' "$dump" \
     | sed -n 's/^[[:space:]]*"svce"<blob>="\(.*\)"[[:space:]]*$/\1/p' \
     | while IFS= read -r svc; do
         case "$svc" in
@@ -91,26 +94,36 @@ list_names() {
 }
 
 run_with_secrets() {
-  pairs=""
+  # Arrays keep argument boundaries and avoid globbing (bash 3.2 has indexed arrays).
+  _ks_has_sep=0
+  for _ks_arg in "$@"; do [ "$_ks_arg" = "--" ] && _ks_has_sep=1 && break; done
+  [ "$_ks_has_sep" -eq 1 ] || die 2 "run: missing '--' before the command. Usage: $ME run [VAR=]NAME... -- CMD [ARGS...]"
+  _ks_vars=()
+  _ks_vals=()
   while [ $# -gt 0 ] && [ "$1" != "--" ]; do
-    pairs="$pairs $1"
+    case "$1" in
+      *=*) _ks_var="${1%%=*}"; _ks_name="${1#*=}" ;;
+      *)   _ks_var="$1";       _ks_name="$1" ;;
+    esac
+    valid_var "$_ks_var" || die 2 "run: '$_ks_var' is not a valid env var name"
+    case "$_ks_var" in _ks_*) die 2 "run: env var names starting with '_ks_' are reserved" ;; esac
+    _ks_val="$(read_secret "$_ks_name")" || exit $?
+    _ks_vars[${#_ks_vars[@]}]="$_ks_var"
+    _ks_vals[${#_ks_vals[@]}]="$_ks_val"
     shift
   done
-  [ "${1:-}" = "--" ] || die 2 "run: missing '--' before the command. Usage: $ME run [VAR=]NAME... -- CMD [ARGS...]"
+  unset _ks_val
   shift
   [ $# -gt 0 ] || die 2 "run: no command after '--'"
-  [ -n "$pairs" ] || die 2 "run: name at least one secret before '--'"
+  [ ${#_ks_vars[@]} -gt 0 ] || die 2 "run: name at least one secret before '--'"
 
-  for pair in $pairs; do
-    case "$pair" in
-      *=*) var="${pair%%=*}"; name="${pair#*=}" ;;
-      *)   var="$pair";       name="$pair" ;;
-    esac
-    valid_var "$var" || die 2 "run: '$var' is not a valid env var name"
-    value="$(read_secret "$name")" || exit $?
-    export "$var=$value"
+  # Export only after every lookup, so a destination like PREFIX can't change later lookups.
+  _ks_i=0
+  while [ "$_ks_i" -lt ${#_ks_vars[@]} ]; do
+    export "${_ks_vars[$_ks_i]}=${_ks_vals[$_ks_i]}"
+    _ks_i=$((_ks_i + 1))
   done
-  unset value
+  unset _ks_vals
   exec "$@"
 }
 
