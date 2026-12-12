@@ -18,7 +18,7 @@ Then start a new session or run `/reload-plugins`. Full details, the agent list 
 | Path | What it is |
 | --- | --- |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Makes this repo a plugin marketplace named `juanfe-ai-productivity` |
-| [`plugins/ai-productivity/`](./plugins/ai-productivity/) | The plugin: 7 agents (refiner, coder, reviewer, security-reviewer, qa, ci-checker, deploy-verifier), 4 skills, and hooks |
+| [`plugins/ai-productivity/`](./plugins/ai-productivity/) | The plugin: 7 agents (refiner, coder, reviewer, security-reviewer, qa, ci-checker, deploy-verifier), 5 skills, hooks, and a macOS Keychain helper for API tokens |
 
 ## Develop
 
