@@ -72,7 +72,8 @@ read_secret() {
   fi
   case "$status:$err" in
     44:*|*"could not be found"*)
-      die 1 "no Keychain item with service '$service'${ACCOUNT:+ and account '$ACCOUNT'}. Add it with: security add-generic-password -a \"\$USER\" -s '$service' -w" ;;
+      if [ -n "$ACCOUNT" ]; then acct_arg="'$ACCOUNT'"; else acct_arg='"$USER"'; fi
+      die 1 "no Keychain item with service '$service'${ACCOUNT:+ and account '$ACCOUNT'}. Add it with: security add-generic-password -a $acct_arg -s '$service' -w" ;;
     *)
       die 3 "could not read '$service' from the Keychain (security exit $status). The Keychain may be locked or access was denied." ;;
   esac
@@ -83,8 +84,15 @@ list_names() {
   # dump-keychain without -d prints attributes only, never secret data.
   dump="$(security dump-keychain 2>/dev/null)" \
     || die 3 "could not list the Keychain (security exit $?). It may be locked or access was denied."
+  # One record per item (each starts with "keychain:"); keep its service only when the
+  # account matches CLAUDE_KEYCHAIN_ACCOUNT, if set.
   printf '%s\n' "$dump" \
-    | sed -n 's/^[[:space:]]*"svce"<blob>="\(.*\)"[[:space:]]*$/\1/p' \
+    | awk -v want="$ACCOUNT" '
+        function flush() { if (svc != "" && (want == "" || acct == want)) print svc; svc = ""; acct = "" }
+        /^keychain:/ { flush(); next }
+        /^[[:space:]]*"acct"<blob>="/ { acct = $0; sub(/^[[:space:]]*"acct"<blob>="/, "", acct); sub(/"[[:space:]]*$/, "", acct); next }
+        /^[[:space:]]*"svce"<blob>="/ { svc = $0; sub(/^[[:space:]]*"svce"<blob>="/, "", svc); sub(/"[[:space:]]*$/, "", svc); next }
+        END { flush() }' \
     | while IFS= read -r svc; do
         case "$svc" in
           "$PREFIX"?*) printf '%s\n' "${svc#"$PREFIX"}" ;;

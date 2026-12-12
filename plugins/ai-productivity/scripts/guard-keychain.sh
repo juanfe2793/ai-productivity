@@ -3,7 +3,7 @@
 # conversation. Exit 2 blocks the command and shows the reason to Claude.
 # A guardrail against accidents, not a security boundary.
 #
-# Allowed:  TOKEN="$(keychain-secret.sh GITHUB_TOKEN)" ...   (value stays in the shell)
+# Allowed:  TOKEN="$(keychain-secret.sh GITHUB_TOKEN)" && ... (value stays in the shell)
 #           keychain-secret.sh run GITHUB_TOKEN -- gh api user
 #           keychain-secret.sh list | help
 # Blocked:  keychain-secret.sh GITHUB_TOKEN                   (value goes to stdout = transcript)
@@ -14,6 +14,8 @@
 input=$(cat)
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
+# Join backslash-newline continuations, as the shell does, so a split command is checked whole.
+cmd=${cmd//$'\\\n'/ }
 
 # Fast exit for the common case.
 case "$cmd" in

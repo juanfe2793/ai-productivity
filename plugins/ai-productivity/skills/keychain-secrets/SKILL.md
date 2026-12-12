@@ -22,13 +22,16 @@ find ~/.claude/plugins -name keychain-secret.sh -path '*ai-productivity*' 2>/dev
 
 ## Usage
 
+Prefer `run`: it stops before the command if any lookup fails.
+
 ```bash
 KS list                                              # which NAMEs exist (never values)
-GH_TOKEN="$(KS GITHUB_TOKEN)" gh api user            # one command, inline
-export AWS_SECRET_ACCESS_KEY="$(KS AWS_SECRET_ACCESS_KEY)"   # for the rest of this command line
 KS run GH_TOKEN=GITHUB_TOKEN -- gh api user          # VAR=NAME: env var name differs from the Keychain name
 KS run OPENAI_API_KEY -- python3 script.py           # NAME alone: env var has the same name
+TOKEN="$(KS GITHUB_TOKEN)" && GH_TOKEN="$TOKEN" gh api user   # when you need the value in a shell variable
 ```
+
+With `$(...)`, make the assignment its own command and chain with `&&`, as above. `GH_TOKEN="$(KS X)" gh ...` and `export X="$(KS X)"` hide a failed lookup and run the command with an empty token, which can fall back to another login.
 
 Each Bash call runs in a fresh shell, so read the secret in the same call that uses it.
 

@@ -85,9 +85,11 @@ If a read fails with code 3 while you're away from the Mac (screen locked, SSH s
 The plugin's `keychain-secrets` skill tells Claude to read secrets only inside `$(...)` or with `run`, for example:
 
 ```bash
-GH_TOKEN="$(keychain-secret.sh GITHUB_TOKEN)" gh api user
 keychain-secret.sh run GH_TOKEN=GITHUB_TOKEN -- gh api user
+TOKEN="$(keychain-secret.sh GITHUB_TOKEN)" && GH_TOKEN="$TOKEN" gh api user
 ```
+
+Both stop if the lookup fails. Avoid `GH_TOKEN="$(keychain-secret.sh GITHUB_TOKEN)" gh api user` and `export X="$(...)"`: they ignore a failed lookup and run the command with an empty token.
 
 A `PreToolUse` hook (`guard-keychain.sh`) blocks the usual ways a value could end up in the conversation: calling the script bare, `echo`ing the result, `security find-generic-password -w` outside `$(...)`, `-g`, and `dump-keychain -d`. It's a guardrail against accidents, not a security boundary.
 
@@ -97,5 +99,5 @@ To call it from your own shell, link it into your `PATH`:
 
 ```bash
 ln -s "$(find ~/.claude/plugins -name keychain-secret.sh -path '*ai-productivity*' | head -1)" ~/.local/bin/keychain-secret
-GH_TOKEN="$(keychain-secret GITHUB_TOKEN)" gh repo list
+keychain-secret run GH_TOKEN=GITHUB_TOKEN -- gh repo list
 ```
