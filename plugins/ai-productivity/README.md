@@ -8,19 +8,19 @@ Inside Claude Code:
 
 ```
 /plugin marketplace add juanfe2793/ai-productivity
-/plugin install ai-productivity@juanfe-ai-productivity
+/plugin install ai-productivity@dev-agents
 ```
 
 Or from your shell:
 
 ```bash
 claude plugin marketplace add juanfe2793/ai-productivity
-claude plugin install ai-productivity@juanfe-ai-productivity
+claude plugin install ai-productivity@dev-agents
 ```
 
 Start a new session (or run `/reload-plugins`). To try it without installing, clone the repo and run `claude --plugin-dir ./plugins/ai-productivity`.
 
-Update later with `claude plugin update ai-productivity@juanfe-ai-productivity`. Bump `version` in `.claude-plugin/plugin.json` on every release, or users stay on the old copy.
+Update later with `claude plugin update ai-productivity@dev-agents`. Bump `version` in `.claude-plugin/plugin.json` on every release, or users stay on the old copy.
 
 ## What's inside
 
