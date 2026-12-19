@@ -13,7 +13,7 @@ Follow the dev-workflow skill step by step:
 
 1. Run the `refiner` agent on the task above, even if it seems clear; skip it only for a one-line change. If it ends in `NEEDS ANSWERS`, ask me its open questions, with its suggested answers, and stop until I reply.
 2. Show me the goal, the acceptance criteria and the slices in a few lines. Then rerun `${CLAUDE_PLUGIN_ROOT}/scripts/preflight.sh` (it only prints WARN lines and exits 0, so read its output; if a WARN says credentials expired, stop and tell me the exact login command) and run `coder` on the first slice.
-3. Run `reviewer` and `security-reviewer` in parallel on the result. Send critical and high findings, and a `security-reviewer` BLOCK's fix tasks, back to `coder`. After 2 rounds on the same file or finding, stop and ask me to choose: fix it, or document it as a known limit.
+3. Run `reviewer` and `security-reviewer` in parallel on the result. Send critical and high findings, and a `security-reviewer` BLOCK's fix tasks, back to `coder`. After 2 rounds on the same file or finding, stop and ask me to choose: fix it, or document it as a known limit. If two failed fix rounds share an assumption (same root cause or invariant), state that premise and check it with a quick read or probe before asking the user or trying another fix.
 4. Run `qa` with the spec and coder's report.
 5. Repeat steps 2 to 4 for each remaining slice.
 6. Give me a short summary: files changed, tests, each agent's verdict, anything unverified. Ask me before you commit, push or open a PR.

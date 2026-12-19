@@ -46,7 +46,7 @@ Invoke one directly with `@agent-ai-productivity:<name>`, or let the main sessio
 | `dev-workflow` | Loads on its own for code work | The pipeline and standing rules: which agent runs when, the gates, and that only the main session commits or pushes, with your OK. |
 | `/ai-productivity:ship <task>` | You type it | Runs the whole pipeline on a task and stops before anything is pushed. |
 | `/ai-productivity:refine <idea>` | You type it | Just the refiner: a spec, no code. |
-| `/ai-productivity:review [PR or branch]` | You type it | reviewer, security-reviewer and qa in parallel, one combined verdict. Posts nothing. |
+| `/ai-productivity:review [--deep] [PR or branch]` | You type it | reviewer, security-reviewer and qa in parallel, one combined verdict. Posts nothing. |
 | `keychain-secrets` | Loads on its own when a command needs a token | Reads API tokens from the macOS Keychain with `scripts/keychain-secret.sh`, only inside `$(...)` or with `run`, so values never reach the conversation. Setup: [docs/keychain-secrets.md](./docs/keychain-secrets.md). |
 
 ### Hooks
