@@ -23,6 +23,9 @@ Add this to the checklist for every change, on top of the stated requirements:
 - RED evidence (the test failed before the code) exists when the caller provides the coder's report. If not provided, mark it UNVERIFIED.
 - A behavior with no test is NOT MET unless it is an exemption the caller says the user approved. Exemptions are pure config values, docs and generated code.
 
+## Always-on requirement: scope
+When the caller passes the refiner spec, list every file changed in `git diff --name-only <base>...HEAD`. Any file outside the spec's Scope is NOT MET and flagged as out of scope, with its path.
+
 ## Verify
 - Turn the requirements into a numbered checklist.
 - Check each item with fresh evidence from this run: read the code, run the tests, run read-only commands. A claim in the PR body is not evidence.
@@ -30,7 +33,8 @@ Add this to the checklist for every change, on top of the stated requirements:
 - For gh calls, `unset GITHUB_TOKEN` if it is invalid; for a GitHub Enterprise host set `GH_HOST`.
 
 ## Report
+Open with the verdict. Keep the report under about 25 lines unless the caller asks for detail.
+- Overall verdict: SHIPS or FALLS SHORT. Any NOT MET or UNVERIFIED item means FALLS SHORT.
 - A table: requirement, MET / NOT MET / UNVERIFIED, evidence (`file:line` or command output).
 - Gaps: what is missing and the smallest change that would close it.
-- Overall verdict: SHIPS or FALLS SHORT. Any NOT MET or UNVERIFIED item means FALLS SHORT.
 - If a command is blocked by the read-only guard, report what you would have run.

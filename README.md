@@ -27,7 +27,7 @@ claude plugin install ai-productivity@dev-agents
 | Path | What it is |
 | --- | --- |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Makes this repo a plugin marketplace named `dev-agents` |
-| [`plugins/ai-productivity/`](./plugins/ai-productivity/) | The plugin: 7 agents (refiner, coder, reviewer, security-reviewer, qa, ci-checker, deploy-verifier), 5 skills, hooks, and a macOS Keychain helper for API tokens |
+| [`plugins/ai-productivity/`](./plugins/ai-productivity/) | The plugin: 8 agents (refiner, coder, reviewer, security-reviewer, qa, ci-checker, comment-triager, deploy-verifier), 5 skills, hooks, and a macOS Keychain helper for API tokens |
 
 ## Develop
 

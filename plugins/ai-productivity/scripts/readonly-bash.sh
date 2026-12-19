@@ -9,8 +9,8 @@
 input=$(cat)
 agent=$(printf '%s' "$input" | jq -r '.agent_type // empty')
 case "$agent" in
-  refiner|reviewer|security-reviewer|qa|ci-checker|deploy-verifier) ;;
-  *:refiner|*:reviewer|*:security-reviewer|*:qa|*:ci-checker|*:deploy-verifier) ;;
+  refiner|reviewer|security-reviewer|qa|ci-checker|deploy-verifier|comment-triager) ;;
+  *:refiner|*:reviewer|*:security-reviewer|*:qa|*:ci-checker|*:deploy-verifier|*:comment-triager) ;;
   *) exit 0 ;;
 esac
 
@@ -54,6 +54,10 @@ fi
 
 if printf '%s' "$cmd" | grep -Eq "gh${S}+api[^|;&]*(${S}-[fF]${S}|--(raw-)?field)"; then
   printf '%s' "$cmd" | grep -q 'graphql' || block "gh api with fields implies POST"
+fi
+
+if printf '%s' "$cmd" | grep -Eq "gh[^|;&]*${S}api[^|;&]*graphql"; then
+  printf '%s' "$cmd" | grep -qi 'mutation' && block "graphql mutation"
 fi
 
 while IFS= read -r target; do

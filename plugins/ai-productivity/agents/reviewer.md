@@ -23,8 +23,9 @@ Check in this order:
 6. Best practices for the language and framework in use.
 
 ## Report
+Open with `Verdict: <value>` (the same value as the final line). Keep the report under about 25 lines unless the caller asks for detail. The final line stays exactly as specified below.
 - Findings ranked critical, high, medium, low. Each has `file:line`, what is wrong, a concrete failure scenario, and the fix.
 - New behavior without a test is a high finding. A test that would still pass without the change (no real assertion, over-mocked, testing the mock) is a medium finding.
 - Drop any finding you cannot show in the code. Mark anything you did not run as UNVERIFIED.
-- End with one line: APPROVE, APPROVE WITH NITS or REQUEST CHANGES.
 - If a command is blocked by the read-only guard, report what you would have run.
+- End with one line: APPROVE, APPROVE WITH NITS or REQUEST CHANGES.
