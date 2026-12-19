@@ -1,7 +1,7 @@
 # ai-productivity
 
 [![CI](https://github.com/juanfe2793/ai-productivity/actions/workflows/ci.yml/badge.svg)](https://github.com/juanfe2793/ai-productivity/actions/workflows/ci.yml)
-[![Plugin Version](https://img.shields.io/badge/plugin-v0.6.0-blue.svg)](./plugins/ai-productivity/.claude-plugin/plugin.json)
+[![Plugin Version](https://img.shields.io/badge/plugin-v0.6.2-blue.svg)](./plugins/ai-productivity/.claude-plugin/plugin.json)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-6f42c1.svg)](./.claude-plugin/marketplace.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
@@ -113,7 +113,7 @@ Without these installed, `security-reviewer` still runs its 2-pass manual threat
 | --- | --- | --- |
 | `/ai-productivity:ship <task>` | Slash command | Runs the full pipeline (`refiner → coder → reviewer + security-reviewer → qa`) and stops for your approval before committing or pushing |
 | `/ai-productivity:refine <idea>` | Slash command | Runs only `refiner` to produce a spec and open questions — writes no code |
-| `/ai-productivity:review [PR\|branch]` | Slash command | Runs `reviewer`, `security-reviewer`, and `qa` in parallel (plus `comment-triager` for PRs) and returns one combined verdict; posts nothing |
+| `/ai-productivity:review [--deep] [PR\|branch]` | Slash command | Runs `reviewer`, `security-reviewer`, and `qa` in parallel (plus `comment-triager` for PRs) and returns one combined verdict; posts nothing. `--deep` asks `reviewer` for repros and can execute the code under review (only for your own change or with your OK) |
 | `dev-workflow` | Automatic | Loads on code, Terraform, YAML, CI, or docs work to enforce agent order, gates, and human approval rules |
 | `keychain-secrets` | Automatic | Injects API tokens from the macOS Keychain via `scripts/keychain-secret.sh` without exposing secret values to the conversation ([setup guide](./plugins/ai-productivity/docs/keychain-secrets.md)) |
 
@@ -139,7 +139,7 @@ Full component reference and implementation notes live in [`plugins/ai-productiv
 ├── .claude-plugin/
 │   └── marketplace.json            # Marketplace catalog ("dev-agents")
 ├── plugins/ai-productivity/
-│   ├── .claude-plugin/plugin.json  # Plugin manifest (v0.6.0)
+│   ├── .claude-plugin/plugin.json  # Plugin manifest (v0.6.2)
 │   ├── agents/                     # 8 subagent definitions (refiner, coder, reviewer, ...)
 │   ├── skills/                     # 5 skills (dev-workflow, ship, refine, review, keychain-secrets)
 │   ├── hooks/hooks.json            # SessionStart, PreToolUse, Stop hook bindings
