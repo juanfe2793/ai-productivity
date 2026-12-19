@@ -8,7 +8,7 @@
     {
       "name": "ai-productivity",
       "source": "./plugins/ai-productivity",
-      "description": "Dev workflow with ready-made agents: refiner, coder, reviewer, security-reviewer, qa, ci-checker and deploy-verifier"
+      "description": "Dev workflow with ready-made agents: refiner, coder, reviewer, security-reviewer, qa, ci-checker, comment-triager and deploy-verifier"
     }
   ]
 }
