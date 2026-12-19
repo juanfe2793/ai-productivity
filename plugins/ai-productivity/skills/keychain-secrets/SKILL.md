@@ -39,8 +39,8 @@ Each Bash call runs in a fresh shell, so read the secret in the same call that u
 
 | Exit | Meaning | What to do |
 | --- | --- | --- |
-| 1 | No item `claude.<NAME>` (or, off macOS, no env var `<NAME>`) | Run `KS list` for the right name. If it's missing, give the user the add command from the guide. |
-| 2 | Bad name or usage | Names use letters, digits, `.`, `_`, `-`. |
+| 1 | No item `claude.<NAME>`, or it is empty (off macOS, no env var `<NAME>`) | Run `KS list` for the right name. If it's missing or empty, give the user the add or update command from the guide. |
+| 2 | Bad name or usage | Names use letters, digits, `.`, `_`, `-`, and don't start with `.` or `-`. |
 | 3 | Keychain locked or access denied | Ask the user to unlock the Mac or press **Always Allow** on the Keychain prompt, then retry. |
 
 The first read of each item shows a macOS prompt asking whether `security` may use it. Tell the user to expect it and to choose **Always Allow**, so later reads are silent.

@@ -14,7 +14,10 @@
 # Off macOS (no `security` command) it falls back to an env var called NAME, so the
 # same call works in Linux and cloud sessions where the secret is already exported.
 #
-# Exit codes: 0 found, 1 not found, 2 usage error, 3 Keychain access denied or locked.
+# An empty Keychain item exits 1 and a locked or denied Keychain exits 3; neither falls
+# back to the env var.
+#
+# Exit codes: 0 found, 1 not found or empty, 2 usage error, 3 Keychain access denied or locked.
 # Bash 3.2 compatible (the macOS system bash). Never enable `set -x` in this file.
 
 set -o pipefail
@@ -32,9 +35,25 @@ die() {
   exit "$1"
 }
 
+err_file=""
+cleanup() { [ -n "$err_file" ] && rm -f "$err_file"; }
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # Whole-string checks: [[ =~ ]] anchors to the full value, so a newline never slips through.
 valid_name() {
-  [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]]
+  [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]]
+}
+
+# Checked before any lookup, so neither value can become a `security` option or break the
+# add command printed on a miss.
+check_settings() {
+  [[ "$PREFIX" =~ ^([A-Za-z0-9._/][A-Za-z0-9._/-]*)?$ ]] \
+    || die 2 "CLAUDE_KEYCHAIN_PREFIX is not valid (use letters, digits, '.', '_', '/', '-', not starting with '-')"
+  [[ "$ACCOUNT" =~ ^([A-Za-z0-9._@][A-Za-z0-9._@-]*)?$ ]] \
+    || die 2 "CLAUDE_KEYCHAIN_ACCOUNT is not valid (use letters, digits, '.', '_', '@', '-', not starting with '-')"
 }
 
 valid_var() {
@@ -44,7 +63,8 @@ valid_var() {
 # Prints the secret for $1 on stdout. Exits non-zero (with a message on stderr) on failure.
 read_secret() {
   name="$1"
-  valid_name "$name" || die 2 "invalid name '$name' (use letters, digits, '.', '_' or '-')"
+  valid_name "$name" || die 2 "invalid name '$name' (use letters, digits, '.', '_' or '-', not starting with '.' or '-')"
+  check_settings
 
   if ! command -v security >/dev/null 2>&1; then
     # Not macOS: fall back to an env var with the same name.
@@ -56,7 +76,7 @@ read_secret() {
   fi
 
   service="${PREFIX}${name}"
-  err_file="$(mktemp)" || die 3 "could not create a temp file"
+  err_file="$(mktemp "${TMPDIR:-/tmp}/keychain-secret.XXXXXX")" || die 3 "could not create a temp file"
   if [ -n "$ACCOUNT" ]; then
     value="$(security find-generic-password -s "$service" -a "$ACCOUNT" -w 2>"$err_file")"
   else
@@ -65,15 +85,21 @@ read_secret() {
   status=$?
   err="$(cat "$err_file")"
   rm -f "$err_file"
+  err_file=""
+
+  # The add/update hint names the account literally when one is set, else "$USER" for the user to expand.
+  acct_arg="\"\$USER\""
+  acct_desc=""
+  if [ -n "$ACCOUNT" ]; then acct_arg="'$ACCOUNT'"; acct_desc=" and account '$ACCOUNT'"; fi
 
   if [ "$status" -eq 0 ]; then
+    [ -n "$value" ] || die 1 "Keychain item with service '$service'$acct_desc is empty. Update it with: security add-generic-password -U -a $acct_arg -s '$service' -w"
     printf '%s\n' "$value"
     return 0
   fi
   case "$status:$err" in
     44:*|*"could not be found"*)
-      if [ -n "$ACCOUNT" ]; then acct_arg="'$ACCOUNT'"; else acct_arg='"$USER"'; fi
-      die 1 "no Keychain item with service '$service'${ACCOUNT:+ and account '$ACCOUNT'}. Add it with: security add-generic-password -a $acct_arg -s '$service' -w" ;;
+      die 1 "no Keychain item with service '$service'$acct_desc. Add it with: security add-generic-password -a $acct_arg -s '$service' -w" ;;
     *)
       die 3 "could not read '$service' from the Keychain (security exit $status). The Keychain may be locked or access was denied." ;;
   esac
@@ -81,6 +107,7 @@ read_secret() {
 
 list_names() {
   command -v security >/dev/null 2>&1 || die 1 "no macOS Keychain here (the 'security' command is missing)"
+  check_settings
   # dump-keychain without -d prints attributes only, never secret data.
   dump="$(security dump-keychain 2>/dev/null)" \
     || die 3 "could not list the Keychain (security exit $?). It may be locked or access was denied."
@@ -104,8 +131,13 @@ list_names() {
 run_with_secrets() {
   # Arrays keep argument boundaries and avoid globbing (bash 3.2 has indexed arrays).
   _ks_has_sep=0
-  for _ks_arg in "$@"; do [ "$_ks_arg" = "--" ] && _ks_has_sep=1 && break; done
+  _ks_has_cmd=0
+  for _ks_arg in "$@"; do
+    [ "$_ks_has_sep" -eq 1 ] && _ks_has_cmd=1 && break
+    [ "$_ks_arg" = "--" ] && _ks_has_sep=1
+  done
   [ "$_ks_has_sep" -eq 1 ] || die 2 "run: missing '--' before the command. Usage: $ME run [VAR=]NAME... -- CMD [ARGS...]"
+  [ "$_ks_has_cmd" -eq 1 ] || die 2 "run: no command after '--'"
   _ks_vars=()
   _ks_vals=()
   while [ $# -gt 0 ] && [ "$1" != "--" ]; do
@@ -115,6 +147,9 @@ run_with_secrets() {
     esac
     valid_var "$_ks_var" || die 2 "run: '$_ks_var' is not a valid env var name"
     case "$_ks_var" in _ks_*) die 2 "run: env var names starting with '_ks_' are reserved" ;; esac
+    case "$_ks_var" in
+      PATH|BASH_ENV|ENV|IFS|SHELLOPTS|PS4|LD_*|DYLD_*) die 2 "run: '$_ks_var' changes how the command runs, use another env var name" ;;
+    esac
     _ks_val="$(read_secret "$_ks_name")" || exit $?
     _ks_vars[${#_ks_vars[@]}]="$_ks_var"
     _ks_vals[${#_ks_vals[@]}]="$_ks_val"
@@ -122,7 +157,6 @@ run_with_secrets() {
   done
   unset _ks_val
   shift
-  [ $# -gt 0 ] || die 2 "run: no command after '--'"
   [ ${#_ks_vars[@]} -gt 0 ] || die 2 "run: name at least one secret before '--'"
 
   # Export only after every lookup, so a destination like PREFIX can't change later lookups.
