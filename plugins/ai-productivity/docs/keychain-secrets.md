@@ -14,7 +14,7 @@ Each secret is a **generic password** whose **service** is `claude.<NAME>`, wher
 | `claude.OPENAI_API_KEY` | `keychain-secret.sh OPENAI_API_KEY` |
 | `claude.SUPABASE_SERVICE_ROLE_KEY` | `keychain-secret.sh SUPABASE_SERVICE_ROLE_KEY` |
 
-Names may use letters, digits, `.`, `_` and `-`. The account is your macOS user (`$USER`).
+Names may use letters, digits, `.`, `_` and `-`, and cannot start with `.` or `-`. The account is your macOS user (`$USER`). An empty item counts as missing (exit 1).
 
 To use another prefix, set `CLAUDE_KEYCHAIN_PREFIX` (for example `export CLAUDE_KEYCHAIN_PREFIX=work.`). To match only one account, set `CLAUDE_KEYCHAIN_ACCOUNT`.
 
