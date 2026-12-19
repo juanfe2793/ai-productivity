@@ -243,6 +243,50 @@ BLOCKED = [
     "time((1<<2))\ngit push\n2",
     "!((1<<2))\ngit push\n2",
     "bash <<A\ncat <<B\nB\nA\ngit push",
+    "kill 123",
+    "kill -9 1",
+    "pkill -nx cat",
+    "killall cat",
+    "/bin/kill 1",
+    "echo 1 | xargs kill",
+    "ls; pkill x",
+    "echo 1 | xargs -n 1 kill",
+    "if true; then kill 1; fi",
+    "env -i pkill x",
+    '"kill" 1',
+    "sh -c 'kill 1'",
+    "echo $(kill 1)",
+    "timeout 5 kill 1",
+    "nice -n 5 kill 1",
+    "sudo -u root kill 1",
+    "timeout -s KILL 5 kill 1",
+    "timeout --signal KILL 5 kill 1",
+    "env -u FOO kill 1",
+    "echo 1 | xargs /bin/kill",
+    "echo 1 | /usr/bin/xargs kill",
+    "echo 1 | xargs sudo kill",
+    "echo 1 | xargs -0 -- kill",
+    "kill>/dev/null 1",
+    "/usr/bin/env pkill x",
+    "/usr/bin/sudo kill 1",
+    "setsid kill 1",
+    "stdbuf -oL kill 1",
+    "echo 1 | xargs sudo -n kill",
+    "echo 1 | xargs -I {} kill {}",
+    "coproc kill 1",
+    "echo 1 | xargs -0n 1 kill",
+    "echo 1 | xargs -rn 1 kill",
+    "echo 1 | xargs -tI {} kill {}",
+    "echo 1 | xargs -J % kill %",
+    "echo 1 | xargs -R 2 -I {} kill {}",
+    "echo 1 | xargs -S 999 -I {} kill {}",
+    "echo 1 | xargs --max-args 1 kill",
+    "echo , | xargs --delimiter , kill",
+    "echo 1 | xargs --max-procs 4 kill",
+    "xargs --arg-file f kill",
+    "echo 1 | xargs sudo -u root kill",
+    "echo 1 | xargs nice kill",
+    "echo 1 | xargs nohup kill",
 ]
 
 ALLOWED = [
@@ -395,6 +439,28 @@ FALSE_POSITIVES = [
     "gh pr view <n> --json state",
     "git diff | tee",
     "cp a /tmp/x && cp b /tmp/y",
+    "grep -r kill .",
+    "cat skill.md",
+    'grep "pkill" f',
+    "ls src/killall.py",
+    "man kill",
+    "ps aux | grep kill",
+    "git log --grep kill",
+    "command -v kill",
+    "command -v pkill",
+    "command -V killall",
+    "sudo -u root ls",
+    "xargs grep kill",
+    "echo 1 | xargs echo kill",
+    "timeout -s KILL 5 ls",
+    "find . -print0 | xargs -0 grep pkill",
+    "ls | xargs -n1 grep -l kill",
+    "ls | xargs -I{} grep kill {}",
+    "xargs -0 rg kill",
+    "echo 1 | xargs -0 echo kill",
+    "xargs -r grep -n kill",
+    "ls | xargs -0r grep -l kill",
+    "echo 1 | xargs sudo -u root ls",
 ]
 
 GRAPHQL_BLOCKED = [
@@ -604,7 +670,7 @@ def test_hook_blocks_git_push_for_every_read_only_agent(needs_jq, agent):
 
 
 @pytest.mark.parametrize("agent", [None, "", "coder", "ai-productivity:coder", "general-purpose", "qa-helper"])
-@pytest.mark.parametrize("command", ["git push", "git commit -m x", "echo x > f"])
+@pytest.mark.parametrize("command", ["git push", "git commit -m x", "echo x > f", "pkill x"])
 def test_hook_passes_main_session_and_coder_through(needs_jq, agent, command):
     r = run_hook(command, agent=agent)
     assert r.returncode == 0, r.stderr

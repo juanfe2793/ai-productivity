@@ -235,6 +235,11 @@ AWS="(^|[;&|(/]|${S})aws${AOPT}"
 CB='[0-9sSLvikfgGNnqjJlMpRBZ#]'
 # Options before a subcommand: -n x, --context x, --namespace=x, --debug, -I{}.
 OPTS="(${S}+-{1,2}[A-Za-z0-9][^[:space:];&|)=]*((=|${S}+)[^-[:space:];&|)][^[:space:];&|)]*)?)*${S}+"
+# Prefix options that take the next word as their value (sudo -u, env -u, timeout -s ...).
+OV="(-[ugskC]|--(user|group|signal|kill-after|unset|chdir))${S}+[^-[:space:];&|)][^[:space:];&|)]*"
+# start of a command: separator, then prefixes, assignments or keywords
+CMD="(^|[;&|(\`])${S}*(((/[^[:space:];&|)]*/)?(sudo|env|command|exec|time|nohup|nice|setsid|stdbuf|coproc|builtin|timeout)|!|[{]|if|then|else|elif|do|while|until|[A-Za-z_][A-Za-z0-9_]*=[^[:space:];&|)]*|[0-9][^[:space:];&|)]*)(${S}+(${OV}|-[^[:space:];&|)]*)(${S}+[0-9][^[:space:];&|)]*)?)*${S}+)*"
+KILL="(/[^[:space:];&|)]*/)?(kill|pkill|killall)(${E}|[<>])"
 
 deny=(
   "${GIT}(push|commit|merge|rebase|reset|restore|clean|cherry-pick|am|apply|pull)${E}"
@@ -262,6 +267,16 @@ deny=(
 
 for pattern in "${deny[@]}"; do
   has "$scan" "$pattern" && block "matches /$pattern/"
+done
+
+# kill, pkill, killall: checked on a scan where command -v/-V only names a verb, so only these rules see that change.
+kill_deny=(
+  "${CMD}${KILL}"
+  "(^|[;&|(/]|${S})xargs(${S}+((-[A-Za-z0-9]*[nPIELsdaJRS]|--(max-args|max-procs|max-lines|max-chars|arg-file|delimiter|eof|process-slot-var))${S}+[^-[:space:];&|)][^[:space:];&|)]*|-[^[:space:];&|)]*))*${S}+((/[^[:space:];&|)]*/)?(sudo|env|nice|nohup)(${S}+(${OV}|-[^[:space:];&|)]*))*${S}+)?${KILL}"
+)
+kscan=$(sed_or_block "$scan" "s/command${S}+-[vV]${S}+/command_v_/g") || exit 2
+for pattern in "${kill_deny[@]}"; do
+  has "$kscan" "$pattern" && block "matches /$pattern/"
 done
 
 # git stash is read-only only as list/show, git worktree only as list.
