@@ -35,7 +35,8 @@ Invoke one directly with `@agent-ai-productivity:<name>`, or let the main sessio
 | `reviewer` | sonnet | Read-only code review, ranked findings. |
 | `security-reviewer` | sonnet | Read-only security review plus free scanners when installed. `BLOCK`, `PASS WITH NOTES` or `PASS`. |
 | `qa` | sonnet | Read-only check of each requirement: MET, NOT MET or UNVERIFIED. |
-| `ci-checker` | sonnet | Read-only gate: required checks green on the head SHA and PR mergeable. |
+| `ci-checker` | sonnet | Read-only gate: required checks green on the head SHA, PR mergeable, no unresolved review threads. |
+| `comment-triager` | sonnet | Read-only triage of PR review comments: VALID, INVALID, NEEDS-HUMAN or ESCALATE, a coder task and reply drafts. Posts nothing. |
 | `deploy-verifier` | sonnet | Read-only post-merge check of the pipeline run and cloud resources. |
 
 ### Skills
@@ -61,7 +62,7 @@ Invoke one directly with `@agent-ai-productivity:<name>`, or let the main sessio
 ## The pipeline
 
 ```
-refiner ──► coder ──► reviewer + security-reviewer ──► qa ──► (you approve) commit + push ──► ci-checker ──► merge ──► deploy-verifier
+refiner ──► coder ──► reviewer + security-reviewer ──► qa ──► (you approve) commit + push ──► ci-checker (──► comment-triager) ──► merge ──► deploy-verifier
               ▲                    │                    │
               └──── findings ──────┴──── NOT MET ───────┘
 ```

@@ -18,6 +18,7 @@ The merged PR or commit, and the environments/accounts/regions to check. If any 
 4. State problems: when a plan or apply failed, check for lock or state issues, but only report them.
 
 ## Report
+Open with the verdict. Keep the report under about 25 lines unless the caller asks for detail.
 - A matrix: environment/account/region, check, PASS or FAIL, evidence.
 - For each FAIL: the likely root cause and what a human must do.
 - Say clearly which checks could not run and why. A skipped check is not a pass.
