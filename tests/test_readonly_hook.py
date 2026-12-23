@@ -633,6 +633,23 @@ PARITY_BLOCKED = [
 ]
 
 
+# The commands security-reviewer runs to build its packet and scan uncommitted work.
+SECURITY_REVIEW_ALLOWED = [
+    'd=$(mktemp -d "$TMPDIR/sec-review.XXXXXX") && node "/x/vendor/security-audit-skill/diff-review/build-packet.cjs"'
+    ' --base origin/main --head WORKTREE --out "$d/packet.md" --meta "$d/meta.json"; echo "exit $? $d"',
+    '{ git -c core.quotePath=false diff --name-only "$(git merge-base origin/main HEAD)";'
+    " git -c core.quotePath=false ls-files --others --exclude-standard; } | grep '^\"'",
+    '{ git diff --name-only -z --diff-filter=d "$(git merge-base origin/main HEAD)";'
+    " git ls-files --others --exclude-standard -z; } | xargs -0 -n 1 gitleaks dir --redact --no-banner -v --",
+    "git ls-files --others --exclude-standard -z | xargs -0 semgrep scan --config p/default --metrics=off --",
+    "semgrep scan --config p/default --metrics=off",
+]
+
+SECURITY_REVIEW_BLOCKED = [
+    "git ls-files --others --exclude-standard -z | xargs -0 -n 1 gitleaks dir --redact -v > out.txt",
+]
+
+
 def run_hook(command=None, agent="qa", raw=None, env=None):
     if raw is None:
         payload = {"tool_input": {"command": command}}
@@ -660,6 +677,19 @@ def test_hook_blocks_everything_the_old_guard_blocked(needs_jq, command):
 def test_hook_allows_read_only_command(needs_jq, command):
     r = run_hook(command)
     assert r.returncode == 0, r.stderr
+
+
+@pytest.mark.parametrize("command", SECURITY_REVIEW_ALLOWED)
+def test_hook_allows_security_review_command(needs_jq, command):
+    r = run_hook(command, agent="security-reviewer")
+    assert r.returncode == 0, r.stderr
+
+
+@pytest.mark.parametrize("command", SECURITY_REVIEW_BLOCKED)
+def test_hook_blocks_security_review_write_outside_temp(needs_jq, command):
+    r = run_hook(command, agent="security-reviewer")
+    assert r.returncode == 2, r.stderr
+    assert "readonly-bash: blocked" in r.stderr
 
 
 @pytest.mark.parametrize("agent", READ_ONLY + [f"ai-productivity:{a}" for a in READ_ONLY])

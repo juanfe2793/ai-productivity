@@ -17,7 +17,7 @@ $ARGUMENTS
    Without `--deep`, the steps below run unchanged.
 2. Run the `reviewer`, `security-reviewer` and `qa` agents in parallel on the same target, plus `comment-triager` when a PR is given. Give qa the PR body or linked issue as the requirements.
 3. Combine their reports into one answer:
-   - The overall verdict first: **ship**, **ship with nits** or **changes needed**. Any critical or high finding, a `BLOCK`, `FALLS SHORT` or an ESCALATE triager item means changes needed. Any VALID triager item means at least ship with nits.
+   - The overall verdict first: **ship**, **ship with nits** or **changes needed**. Any critical or high finding from reviewer, a `BLOCK`, `FALLS SHORT` or an ESCALATE triager item means changes needed. Any VALID triager item means at least ship with nits.
    - Then the findings, deduplicated and ranked critical to low, each with `file:line` and the fix.
    - Then qa's NOT MET and UNVERIFIED items.
    - Under `--deep`, also reviewer's safety fact, its confidence and the repro results (or UNVERIFIED).

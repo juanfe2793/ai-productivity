@@ -1,7 +1,7 @@
 # ai-productivity
 
 [![CI](https://github.com/juanfe2793/ai-productivity/actions/workflows/ci.yml/badge.svg)](https://github.com/juanfe2793/ai-productivity/actions/workflows/ci.yml)
-[![Plugin Version](https://img.shields.io/badge/plugin-v0.6.2-blue.svg)](./plugins/ai-productivity/.claude-plugin/plugin.json)
+[![Plugin Version](https://img.shields.io/badge/plugin-v0.7.0-blue.svg)](./plugins/ai-productivity/.claude-plugin/plugin.json)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-6f42c1.svg)](./.claude-plugin/marketplace.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
@@ -24,7 +24,8 @@ Instead of one monolithic prompt that writes code, reviews its own work, and pus
 - **One orchestrator, 8 specialists:** The main Claude Code session orchestrates, passes context between subagents, and is the **only** actor that commits, pushes, or opens PRs — and only after your explicit approval.
 - **Read-only by default:** 7 of the 8 subagents cannot edit files and are constrained by a `PreToolUse` Bash guard (`readonly-bash.sh`). Only `coder` edits code.
 - **Evidence over claims:** `coder` must show tests going **RED → GREEN**; `reviewer`, `security-reviewer`, and `qa` require real command output rather than "looks good."
-- **Right model per role:** Opus handles spec refinement and implementation; Sonnet handles fast, focused review, security, QA, CI, comment triage, and deploy verification.
+- **Right model per role:** Opus handles spec refinement, implementation, code review, and security review; Sonnet handles the checklist work: QA, CI, comment triage, and deploy verification.
+- **No push without a security verdict:** `security-reviewer` must review the exact final diff before any push or PR. If a file changes afterwards, it runs again.
 
 ---
 
@@ -35,8 +36,8 @@ flowchart LR
     U["User Request"] --> R["1. refiner<br/>(Opus · read-only)"]
     R -- "NEEDS ANSWERS" --> U
     R -- "READY FOR CODER" --> C["2. coder<br/>(Opus · TDD RED→GREEN)"]
-    C --> REV["3a. reviewer<br/>(Sonnet · read-only)"]
-    C --> SEC["3b. security-reviewer<br/>(Sonnet · read-only)"]
+    C --> REV["3a. reviewer<br/>(Opus · read-only)"]
+    C --> SEC["3b. security-reviewer<br/>(Opus · read-only)"]
     REV -- "Critical / High" --> C
     SEC -- "BLOCK / fix tasks" --> C
     REV -- "APPROVE" --> QA["4. qa<br/>(Sonnet · read-only)"]
@@ -56,10 +57,10 @@ Invoke any agent directly via `@agent-ai-productivity:<name>`, or let the `dev-w
 
 | Step | Agent | Model | Access | Responsibility | Exit Gate |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **`refiner`** | Opus (`high`) | Read-only | Turns a rough request or issue into a testable spec (scope, acceptance criteria, slices, test plan, open questions) | `READY FOR CODER` or `NEEDS ANSWERS` |
-| 2 | **`coder`** | Opus | Read / Write | Implements one spec slice at a time using mandatory TDD. Never commits, pushes, or applies infra | Tests verified **RED → GREEN** |
-| 3a | **`reviewer`** | Sonnet | Read-only | Reviews diff, callers, and tests for correctness, edge cases, readability, and performance | `APPROVE`, `APPROVE WITH NITS`, or `REQUEST CHANGES` |
-| 3b | **`security-reviewer`** | Sonnet (`high`) | Read-only | Runs a 2-pass threat review (confidence ≥ 8/10) plus free local scanners (`gitleaks`, `osv-scanner`, `semgrep`, `trivy`) | `PASS`, `PASS WITH NOTES`, or `BLOCK` |
+| 1 | **`refiner`** | Opus (`medium`) | Read-only | Turns a rough request or issue into a testable spec (scope, acceptance criteria, slices, test plan, open questions) | `READY FOR CODER` or `NEEDS ANSWERS` |
+| 2 | **`coder`** | Opus (`medium`) | Read / Write | Implements one spec slice at a time using mandatory TDD. Never commits, pushes, or applies infra | Tests verified **RED → GREEN** |
+| 3a | **`reviewer`** | Opus (`medium`) | Read-only | Reviews diff, callers, and tests for correctness, edge cases, readability, and performance | `APPROVE`, `APPROVE WITH NITS`, or `REQUEST CHANGES` |
+| 3b | **`security-reviewer`** | Opus (`medium`) | Read-only | Reviews the exact change, committed or not, with [Cloudflare's diff-review method](https://github.com/cloudflare/security-audit-skill), plus free local scanners (`gitleaks`, `osv-scanner`, `semgrep`, `trivy`) | `PASS`, `PASS WITH NOTES`, or `BLOCK` |
 | 4 | **`qa`** | Sonnet | Read-only | Verifies every acceptance criterion, test evidence, and diff scope against the spec | `SHIPS` or `FALLS SHORT` |
 | 6 | **`ci-checker`** | Sonnet | Read-only | Confirms required CI checks are green on the head SHA, PR is mergeable, and no review threads remain unresolved | `READY TO FLIP` or `NOT READY` |
 | 7 | **`comment-triager`** | Sonnet | Read-only | Evaluates human and bot PR comments against code, drafts replies, and builds coder fix tasks without posting | `VALID`, `INVALID`, `NEEDS-HUMAN`, or `ESCALATE` |
@@ -96,14 +97,14 @@ claude plugin update ai-productivity@dev-agents
 ### 2. Prerequisites & optional security scanners
 
 - **Required:** `jq` (used by the plugin's `PreToolUse` hooks).
-- **Optional CLIs:** `gh` (GitHub PR/CI checks), `aws` (deploy checks).
+- **Optional CLIs:** `node` (builds the security review packet), `gh` (GitHub PR/CI checks), `aws` (deploy checks).
 - **Recommended free security scanners** (auto-detected by `security-reviewer`; never auto-installed):
 
 ```bash
 brew install gitleaks osv-scanner semgrep trivy
 ```
 
-Without these installed, `security-reviewer` still runs its 2-pass manual threat review and clearly reports each scanner as `NOT AVAILABLE`.
+Without these installed, `security-reviewer` still runs its manual threat review and clearly reports each scanner as `NOT AVAILABLE`.
 
 ---
 
@@ -139,11 +140,12 @@ Full component reference and implementation notes live in [`plugins/ai-productiv
 ├── .claude-plugin/
 │   └── marketplace.json            # Marketplace catalog ("dev-agents")
 ├── plugins/ai-productivity/
-│   ├── .claude-plugin/plugin.json  # Plugin manifest (v0.6.2)
+│   ├── .claude-plugin/plugin.json  # Plugin manifest (v0.7.0)
 │   ├── agents/                     # 8 subagent definitions (refiner, coder, reviewer, ...)
 │   ├── skills/                     # 5 skills (dev-workflow, ship, refine, review, keychain-secrets)
 │   ├── hooks/hooks.json            # SessionStart, PreToolUse, Stop hook bindings
 │   ├── scripts/                    # Guardrails, preflight, watch_pr, Keychain helper
+│   ├── vendor/                     # Pinned, unmodified files from cloudflare/security-audit-skill
 │   └── docs/keychain-secrets.md    # macOS Keychain token setup guide
 ├── scripts/lint_agents.py          # Enforces read-only agent invariants
 ├── tests/                          # Pytest suite for hooks, guards, and scripts
@@ -176,4 +178,4 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) and [CLAUDE.md](./CLAUDE.md) for guidel
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT — see [LICENSE](./LICENSE). The files in `plugins/ai-productivity/vendor/security-audit-skill/` come from Cloudflare, also under MIT ([license](./plugins/ai-productivity/vendor/security-audit-skill/LICENSE)).

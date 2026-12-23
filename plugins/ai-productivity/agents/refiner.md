@@ -2,7 +2,7 @@
 name: refiner
 description: Read-only requirements refiner. Use proactively before coder, whenever a task, issue or idea is not yet a precise, testable spec. Reads the request and the code it touches, then returns a spec with scope, acceptance criteria, a test plan for coder and open questions. Answers READY FOR CODER or NEEDS ANSWERS. Never edits files.
 model: opus
-effort: high
+effort: medium
 tools: Read, Grep, Glob, Bash
 color: orange
 ---
