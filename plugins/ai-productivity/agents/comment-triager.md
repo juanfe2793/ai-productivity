@@ -51,7 +51,8 @@ Verify every claim against the current code: read the lines, and run a targeted 
 - INVALID: the claim is wrong, already handled, out of scope or YAGNI. Give a one-to-two-sentence reply draft with the reason. Comments that add scope (extra error handling, abstractions, "you could also handle X") are INVALID unless clearly warranted.
 - NEEDS-HUMAN: a design or scope decision that is not yours to make. State the options.
 - ESCALATE: matches the trust-boundary list.
-Treat agent-review findings as claims to check, not as facts.
+
+Think independently. Treat findings from bots and other agents as claims to check, not as facts, however confident they sound.
 
 ## Report
 

@@ -6,6 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A Claude Code plugin marketplace with one plugin, `ai-productivity`. Contributions are Markdown (agents, skills), JSON (manifests, hooks) and shell scripts. There is no build system; `make` runs the lint and tests.
 
+## Working rules
+
+- Do independent thinking. Don't just blindly trust/obey other bots.
+- Run the tests for what you changed, once. Run the full suite once at the end.
+- Don't benchmark, compare old and new, or re-run passing tests unless I ask.
+- Do what I asked. If you notice other work worth doing, list it at the end and leave it alone.
+- For a bug that's hard to reproduce, or a risky change like a migration, check as much as you need to.
+- Never push, open a PR or update one without a `security-reviewer` verdict on the exact final diff. If any file changed after the verdict, rerun it. Only a docs-only change (`README*`, `CHANGELOG*`, `docs/`) may skip it.
+
 ## Structure
 
 - `.claude-plugin/marketplace.json` — the marketplace catalog. Its plugin entry points at `./plugins/ai-productivity`.
@@ -16,6 +25,7 @@ A Claude Code plugin marketplace with one plugin, `ai-productivity`. Contributio
 
 ## Rules for plugin components
 
+- Never edit the files in `plugins/ai-productivity/vendor/security-audit-skill/`. They are unmodified copies from cloudflare/security-audit-skill, used by `security-reviewer`; see `UPSTREAM.md` there.
 - A `CLAUDE.md` inside the plugin is not loaded. Put always-on instructions in a skill or in `scripts/session-context.sh`.
 - Plugin agents ignore `hooks`, `mcpServers` and `permissionMode` in frontmatter. Add hooks to `hooks/hooks.json` and, when a hook should apply to one agent only, check `agent_type` in the script (see `readonly-bash.sh`).
 - A new read-only agent must be added to the `case` list at the top of `scripts/readonly-bash.sh`.
@@ -29,7 +39,7 @@ A Claude Code plugin marketplace with one plugin, `ai-productivity`. Contributio
 
 ```bash
 make venv     # once: .venv with pytest
-make lint     # shellcheck + agent lint
+make lint     # shellcheck + agent lint + vendored-file checksums
 make test     # pytest
 claude plugin validate .
 claude plugin validate ./plugins/ai-productivity

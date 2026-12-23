@@ -17,6 +17,10 @@ Add `plugins/ai-productivity/skills/<kebab-name>/SKILL.md` with a `description` 
 
 Put the script in `plugins/ai-productivity/scripts/`, make it executable, and register it in `hooks/hooks.json` as `"\"${CLAUDE_PLUGIN_ROOT}/scripts/<file>\""`. Plugin hooks fire in every session where the plugin is enabled, so keep them fast and quiet when they have nothing to say.
 
+## Update the vendored security review
+
+`plugins/ai-productivity/vendor/security-audit-skill/` holds unmodified files from cloudflare/security-audit-skill at a pinned commit. Never edit them: `make lint` checks their hashes. To move to a newer commit, follow the `UPSTREAM.md` in that folder. Read the upstream diff yourself, because `security-reviewer` skips `vendor/` folders.
+
 ## Release
 
 Bump `version` in `plugins/ai-productivity/.claude-plugin/plugin.json`, then run:

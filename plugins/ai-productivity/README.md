@@ -32,8 +32,8 @@ Invoke one directly with `@agent-ai-productivity:<name>`, or let the main sessio
 | --- | --- | --- |
 | `refiner` | opus | Read-only. Turns a request into a spec: scope, acceptance criteria, test plan, open questions. `READY FOR CODER` or `NEEDS ANSWERS`. |
 | `coder` | opus | Implements one slice test-first. Never commits or pushes. |
-| `reviewer` | sonnet | Read-only code review, ranked findings. |
-| `security-reviewer` | sonnet | Read-only security review plus free scanners when installed. `BLOCK`, `PASS WITH NOTES` or `PASS`. |
+| `reviewer` | opus | Read-only code review, ranked findings. |
+| `security-reviewer` | opus | Read-only security review of the exact change, committed or not, with Cloudflare's diff-review method plus free scanners when installed. Required before every push or PR. `BLOCK`, `PASS WITH NOTES` or `PASS`. |
 | `qa` | sonnet | Read-only check of each requirement: MET, NOT MET or UNVERIFIED. |
 | `ci-checker` | sonnet | Read-only gate: required checks green on the head SHA, PR mergeable, no unresolved review threads. |
 | `comment-triager` | sonnet | Read-only triage of PR review comments: VALID, INVALID, NEEDS-HUMAN or ESCALATE, a coder task and reply drafts. Posts nothing. |
@@ -73,4 +73,5 @@ refiner ──► coder ──► reviewer + security-reviewer ──► qa ─�
 - Read-only agents can't check out branches. To review a PR that isn't checked out, they read `gh pr diff`; working-tree scanners report NOT AVAILABLE.
 - `coder` has a few infra defaults (Go, Python, Terraform; no `slow_start` on NLB/TCP). Edit `agents/coder.md` if your stack differs.
 - Secrets: store tokens in the macOS Keychain as `claude.<NAME>` and Claude reads them with `scripts/keychain-secret.sh`. See [docs/keychain-secrets.md](./docs/keychain-secrets.md) for adding, updating and deleting them. Off macOS the script reads an env var of the same name instead.
-- Requires `jq` for the hooks. `gh` and `aws` are optional.
+- `security-reviewer` uses files from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT), copied unmodified at a pinned commit into [vendor/security-audit-skill](./vendor/security-audit-skill/UPSTREAM.md). A script builds the review packet and picks the attack classes that fit the change. It needs Node; without it the agent uses the written method only and says so.
+- Requires `jq` for the hooks. `node`, `gh` and `aws` are optional.
